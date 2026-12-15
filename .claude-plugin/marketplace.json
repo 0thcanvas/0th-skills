@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "0th",
-      "description": "9 workflow skills for thinking, planning, building, debugging, shipping, research, architecture cleanup, retros, and host-native subagents.",
+      "description": "Source-aware research across X, YouTube, docs, and GitHub, plus 1Password env sync and leak checks.",
       "source": "./",
       "category": "development"
     }

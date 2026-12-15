@@ -1,58 +1,43 @@
-// Single source of truth for secret-shape detection across every JSONL writer
-// in the project. The contract (`references/memory-contract.md`) requires that
-// memory claims, open-loop records, evidence records, and read-set
-// reconciliation evidence never carry raw secret values. Before PR #21 review,
-// this enforcement lived only in `scripts/evidence.mjs` with a tiny three-pattern
-// regex set that missed every modern token shape an agent or human is likely to
-// paste (GitHub `ghp_`/`github_pat_`, GitLab `glpat-`, Slack `xoxb-`, AWS
-// `AKIA…`, JWT `eyJ…`, PEM private-key markers, HTTP basic-auth URLs,
-// `FOO_API_KEY=…` env assignments, Doppler `dp.pt.…`, Vault `hvs.…`, and
-// `Bearer eyJ…` headers). An adversarial probe confirmed all 10 formats above
-// were silently accepted; see `tests/redaction.test.mjs` for the corpus.
-//
-// Design constraints:
-//   1. Both adversarial detection AND innocuous-fixture acceptance must be
-//      pinned by tests. The legitimate cases we must NOT block include:
-//        - 40-char git SHAs (commit hashes the user pastes into evidence)
-//        - Docker image digests (`sha256:…`)
-//        - 1Password / Doppler references (`op://…`, `doppler://…`) — secrets
-//          BY REFERENCE, not by value
-//        - Plain English mentioning "password", "key", etc.
-//   2. The same function must be callable from any writer (`memory-write.mjs`,
-//      `open-loop.mjs`, `read-set-reconcile.mjs`, `evidence.mjs`) so the
-//      contract is one-sided: zero call sites = zero protection.
-//   3. The check is an ASSERTION, not a redaction. Returning a redacted string
-//      tempts callers to silently mutate their own input. Throwing forces the
-//      caller to make the policy decision (rotate, abort, or rewrite) before
-//      the bad value lands on disk.
+// Shapes that identify a secret by value. Detection reports a label, never the matched text.
+// tests/redaction.test.mjs pins both what must be caught and what must be allowed.
 
-export const SECRET_PATTERNS = [
+const BEARER = "bearer token";
+const HARD_CODED = "hard-coded credential";
+
+// These match by context, not by a token's own format, so fake test data triggers them.
+export const CONTEXT_LABELS = new Set([BEARER, HARD_CODED]);
+
+const SECRET_RULES = [
   // GitHub fine-grained PAT and the legacy `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`
-  // family. Real tokens use `_` after the prefix; the pre-PR-21 regex
-  // demanded `-` and matched nothing.
-  /\b(?:gh[pousr])_[A-Za-z0-9]{16,}\b/,
-  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+  // family.
+  { label: "GitHub token", pattern: /\b(?:gh[pousr])_[A-Za-z0-9]{16,}\b/ },
+  { label: "GitHub token", pattern: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/ },
 
   // GitLab and Slack — both use the `prefix-` separator. Anchored on `\b` to
   // avoid catching innocuous `glpat-help` or `xoxb-info` mentions in prose
   // (length floor of 20 weeds those out).
-  /\bglpat-[A-Za-z0-9_-]{20,}\b/,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}-[A-Za-z0-9-]{10,}\b/,
+  { label: "GitLab token", pattern: /\bglpat-[A-Za-z0-9_-]{20,}\b/ },
+  { label: "Slack token", pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}-[A-Za-z0-9-]{10,}\b/ },
 
   // OpenAI / Anthropic / generic `sk-`/`rk-` API keys.
-  /\b(?:sk|rk)-[A-Za-z0-9_-]{20,}\b/,
+  { label: "API key (sk-/rk-)", pattern: /\b(?:sk|rk)-[A-Za-z0-9_-]{20,}\b/ },
+
+  { label: "API key (xAI)", pattern: /\bxai-[A-Za-z0-9]{20,}\b/ },
+  { label: "Google API key", pattern: /\bAIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/ },
+  { label: "Stripe live key", pattern: /\b[sr]k_live_[A-Za-z0-9]{16,}\b/ },
+  { label: "Telegram bot token", pattern: /(?<![A-Za-z0-9])\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/ },
 
   // AWS access key id family (full enumeration of documented prefixes).
-  /\b(?:AKIA|ASIA|AGPA|AIDA|AROA|ANPA|ANVA|APKA)[A-Z0-9]{16}\b/,
+  { label: "AWS access key", pattern: /\b(?:AKIA|ASIA|AGPA|AIDA|AROA|ANPA|ANVA|APKA)[A-Z0-9]{16}\b/ },
 
   // JWT — three base64url segments separated by dots, leading segment must
   // begin `eyJ` (the literal `{"` base64url-encoded). Length floors prevent
   // matching `eyJ.A.B` toy strings.
-  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b/,
+  { label: "JWT", pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b/ },
 
   // PEM private-key markers. Whether RSA, EC, DSA, OPENSSH, or unprefixed,
   // the literal `BEGIN ... PRIVATE KEY` is the unambiguous signal.
-  /-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----/,
+  { label: "private key", pattern: /-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----/ },
 
   // HTTP basic auth in a URL — `https://user:password@host`. We require both
   // a user and a non-empty password segment with at least one non-letter so
@@ -60,63 +45,60 @@ export const SECRET_PATTERNS = [
   // are not mistaken for credentials. The `(?!op:)` lookahead skips
   // 1Password references that happen to embed `:` (none in URL form, but
   // future-proofing).
-  /\bhttps?:\/\/(?!op:)[A-Za-z0-9._~-]+:[^@\s/]*[^A-Za-z\s][^@\s/]*@/,
-
-  // Env-style `FOO_API_KEY=secret` or `password=secret`. The key half must be
-  // either uppercase-with-underscore (real env vars) or one of the canonical
-  // lowercase words. The value half must:
-  //   - be at least 8 chars,
-  //   - NOT be an `op://`/`doppler://` reference (non-secret pointer),
-  //   - NOT be one of the common documentation placeholders below. We do not
-  //     require digits because human-picked passwords and legacy tokens can be
-  //     letter-only; placeholders are a narrower and safer allowlist.
-  /\b(?:[A-Z][A-Z0-9_]*_)?(?:API[_-]?KEY|ACCESS[_-]?TOKEN|AUTH[_-]?TOKEN|SECRET[_-]?KEY|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY)\s*[:=]\s*["']?(?!op:\/\/|doppler:\/\/)(?!(?:required|optional|redacted|example|placeholder|changeme|replace-with-your-token|todo(?:[-_][A-Za-z0-9-]+)?)(?:["']?(?:\s|$)))[^\s"'`<>]{8,}/i,
+  { label: "password in URL", pattern: /\bhttps?:\/\/(?!op:)[A-Za-z0-9._~-]+:[^@\s/]*[^A-Za-z\s][^@\s/]*@/ },
 
   // Doppler and Vault runtime tokens (the *values* shipped to client apps,
   // not the project-references that look like `doppler://…`). Both use a
   // distinctive prefix-then-payload shape with high entropy.
-  /\bdp\.(?:pt|st|ct|sa|sv)\.[A-Za-z0-9_-]{20,}\b/,
-  /\bhvs\.[A-Za-z0-9_-]{20,}\b/,
+  { label: "Doppler token", pattern: /\bdp\.(?:pt|st|ct|sa|sv)\.[A-Za-z0-9_-]{20,}\b/ },
+  { label: "Vault token", pattern: /\bhvs\.[A-Za-z0-9_-]{20,}\b/ },
 
   // Authorization headers carrying long opaque tokens. Restricting to
   // `Bearer ` + at least 20 chars AND an entropy floor (digit + letter)
   // keeps doc placeholders like `Bearer replace-with-your-token` from
   // tripping the guard while still matching every realistic opaque token
   // (JWTs, GitHub PATs, generic 20+ char alphanumeric bearer tokens).
-  /\bBearer\s+(?!op:\/\/|doppler:\/\/)(?=[A-Za-z0-9._~+/=-]*[A-Za-z])(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{20,}\b/i
+  { label: BEARER, pattern: /\bBearer\s+(?!op:\/\/|doppler:\/\/)(?=[A-Za-z0-9._~+/=-]*[A-Za-z])(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{20,}\b/i }
 ];
 
-// Returns the text we actually scan. We always neutralize `op://…` and
-// `doppler://…` references first because they are explicit pointers, not
-// secrets. After substitution we still scan in case the same string mixes a
-// reference with a raw secret tacked on the end.
-function neutralizeReferences(text) {
-  return text
-    .replace(/op:\/\/\S+/g, "op://reference")
-    .replace(/doppler:\/\/\S+/g, "doppler://reference");
+// FOO_API_KEY=value, "password": "value", secretKey: 'value'
+const ASSIGNMENT =
+  /(?:^|[^A-Za-z0-9])(?:[A-Za-z0-9]+_)*(?:API[_-]?KEY|ACCESS[_-]?TOKEN|AUTH[_-]?TOKEN|BOT[_-]?TOKEN|SECRET[_-]?KEY|CLIENT[_-]?SECRET|SECRET|PASSWORD|PASSWD|PRIVATE[_-]?KEY)["']?\s*[:=]\s*(?:(["'`])([^"'`]{8,})\1|([^\s"'`<>]{8,}))/gi;
+
+// Twelve or more plain words assigned to a wallet recovery variable.
+const WALLET_PHRASE =
+  /(?:mnemonic|seed[_ -]?phrase|recovery[_ -]?phrase)["']?\s*[:=]\s*["'`]?((?:[a-z]{3,8}\s+){11,23}[a-z]{3,8})\b/i;
+
+// Published BIP-39 test phrases: one word repeated, or the "legal winner" vector.
+function isTestPhrase(phrase) {
+  const words = phrase.trim().split(/\s+/);
+  return new Set(words).size <= 3 || words.slice(0, 3).join(" ") === "legal winner thank";
 }
 
-/**
- * Throw if any input string matches a known secret shape.
- *
- * @param {Array<string|null|undefined>} values - Strings to scan. Null/empty
- *   entries are ignored so callers can pass optional fields without guarding
- *   each one.
- * @param {string} [message] - Custom error message; defaults to a generic one
- *   that points the caller at the contract.
- */
-export function assertNoSecretLikeText(values, message = "record contains secret-like content; redact it before writing") {
-  if (!Array.isArray(values)) return;
-  const joined = values
-    .filter((value) => value != null && String(value).length > 0)
-    .map((value) => String(value))
-    .join("\n");
-  if (!joined.trim()) return;
+const PLACEHOLDER =
+  /^(?:required|optional|redacted|example|placeholder|changeme|undefined|todo\b.*|x{4,}|\*{4,}|\.{3,}|(?:your|my|replace|insert|enter)[-_ ].*|<.*>)$/i;
 
-  const scannable = neutralizeReferences(joined);
-  for (const pattern of SECRET_PATTERNS) {
-    if (pattern.test(scannable)) {
-      throw new Error(message);
+// A pointer to a value kept elsewhere, not the value itself.
+const REFERENCE = /^(?:\{\{\s*)?(?:op|doppler):\/\/|^\$|^%[A-Z_]+%$|\$\{/;
+
+/**
+ * Returns the label of the first secret found in one line of text, or null.
+ *
+ * Source code assigns secrets from variables and calls all the time, so an unquoted value counts
+ * only when `unquotedValues` is set (env, YAML, and similar files, where bare values are literals).
+ */
+export function findSecret(text, { unquotedValues = true } = {}) {
+  const scannable = text.replace(/(?:op|doppler):\/\/[^\s"'`}]+/g, "op://reference");
+  for (const { label, pattern } of SECRET_RULES) {
+    if (pattern.test(scannable)) return label;
+  }
+  const phrase = WALLET_PHRASE.exec(scannable)?.[1];
+  if (phrase && !isTestPhrase(phrase)) return "wallet recovery phrase";
+  for (const match of scannable.matchAll(ASSIGNMENT)) {
+    const value = match[2] ?? (unquotedValues ? match[3] : undefined);
+    if (value && !PLACEHOLDER.test(value.trim()) && !REFERENCE.test(value.trim())) {
+      return HARD_CODED;
     }
   }
+  return null;
 }

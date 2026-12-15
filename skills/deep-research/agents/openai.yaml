@@ -1,6 +1,0 @@
-interface:
-  display_name: "Deep Research"
-  short_description: "Run a budgeted world-model, survey, or feasibility investigation."
-  default_prompt: "$deep-research feasibility <question>"
-policy:
-  allow_implicit_invocation: true

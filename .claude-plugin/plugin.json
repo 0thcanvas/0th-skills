@@ -1,21 +1,17 @@
 {
   "name": "0th",
-  "description": "Provider-neutral development and research workflows with configurable host integrations.",
-  "version": "0.5.2",
+  "description": "Source-aware research across X, YouTube, docs, and GitHub, plus 1Password env sync and leak checks.",
+  "version": "0.6.0",
   "author": {
     "name": "0th Canvas"
   },
   "license": "MIT",
   "keywords": [
     "skills",
-    "workflow",
-    "tdd",
-    "debugging",
-    "agent-workflow",
-    "portability",
     "research",
-    "deep-research",
-    "architecture",
-    "retrospective"
+    "x-search",
+    "secrets",
+    "1password",
+    "leak-check"
   ]
 }
