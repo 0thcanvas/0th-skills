@@ -38,6 +38,22 @@ When a run fails:
 - `usage balance exhausted` or HTTP 402: the weekly quota is used up. Say so, then use web search.
 - `stop` other than `end_turn`: the run was cut off. Retry once with a narrower question.
 
+## Reading the user's own feed
+
+Grok cannot see bookmarks, the following list, or protected accounts. When the question needs them,
+use a browser the user is already signed in to. Use Grok for everything public.
+
+- Only read. Never post, like, follow, bookmark, message, or change a setting.
+- If no browser is signed in, ask the user to sign in, then continue. Never handle their credentials
+  or read session cookies.
+- Work in your own tab and close it afterwards. The user may be using the others.
+- Look at the live page to find your way. Sites move things, so do not trust remembered URLs or
+  selectors, including ones in old notes.
+- Long lists load as you scroll, and may stop loading while the tab is in the background. If a count
+  stops growing, bring the tab to the front and try again before you call the list complete.
+- Say how many items you read and how far back they go.
+- This is private data. Report what answers the question. Do not save or publish the full list.
+
 ## Searching YouTube
 
 The script runs yt-dlp. It needs no API key and no login, and it has no weekly quota.
