@@ -14,6 +14,9 @@ test("plugin manifests agree on the version and skills folder", () => {
   const codex = JSON.parse(read(".codex-plugin/plugin.json"));
   assert.equal(claude.version, codex.version);
   assert.equal(codex.skills, "./skills/");
+  // Codex refuses to install when its manifest name differs from the marketplace entry.
+  const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));
+  assert.deepEqual(marketplace.plugins.map((plugin) => plugin.name), [codex.name]);
 });
 
 test("every skill is named after its folder and its links resolve", () => {
