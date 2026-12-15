@@ -1,7 +1,7 @@
 {
   "name": "0th-skills",
-  "version": "0.5.2",
-  "description": "Provider-neutral workflow skills for engineering and research agents.",
+  "version": "0.6.0",
+  "description": "Source-aware research across X, YouTube, docs, and GitHub, plus 1Password env sync and leak checks.",
   "author": {
     "name": "0th Canvas",
     "url": "https://github.com/0thcanvas"
@@ -11,19 +11,17 @@
   "license": "MIT",
   "keywords": [
     "skills",
-    "workflow",
-    "tdd",
-    "debugging",
-    "agent-workflow",
-    "portability",
     "research",
-    "codex"
+    "x-search",
+    "secrets",
+    "1password",
+    "leak-check"
   ],
-  "skills": "./codex-skills/",
+  "skills": "./skills/",
   "interface": {
     "displayName": "0th",
-    "shortDescription": "Portable build, debug, research, and ship workflows",
-    "longDescription": "Use 0th to turn ideas into decisions, select the smallest coordination artifact, build with TDD, debug from root cause, run source-aware research, and ship with explicit evidence. Runtime profiles bind host tools, state, and topology without placing provider choices in shared skills. Includes Codex integration and Claude Code compatibility.",
+    "shortDescription": "Research from the right source, and keep secrets out of Git",
+    "longDescription": "Research picks between X, YouTube, official docs, and GitHub. Secrets syncs 1Password references into local env files and checks commits for leaked credentials and local paths.",
     "developerName": "0th Canvas",
     "category": "Coding",
     "capabilities": [
@@ -35,9 +33,8 @@
     "privacyPolicyURL": "https://github.com/0thcanvas/0th-skills/blob/main/docs/privacy.md",
     "termsOfServiceURL": "https://github.com/0thcanvas/0th-skills/blob/main/docs/terms.md",
     "defaultPrompt": [
-      "Think this through.",
-      "Build this with TDD.",
-      "Debug root cause first."
+      "What are people on X saying about this?",
+      "Check this repo for leaked secrets."
     ],
     "brandColor": "#1B1814",
     "screenshots": []
