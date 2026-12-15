@@ -3,25 +3,37 @@
 Videos are good for real workflows, tool names, and problems people hit. They are weak evidence for
 API behavior, pricing, legal rules, or market size.
 
-## Find
+## Choose
 
-Plain web search rarely returns YouTube. Restrict the search to `youtube.com`, or add
-`site:youtube.com`. Search by task and by tool:
-
-- `site:youtube.com <tool> workflow demo`
-- `site:youtube.com <audience> <problem>`
-
-Prefer videos that show the work, name their tools, and give specific numbers. View count is a weak
-signal.
+Search by task and by tool: `<tool> workflow demo`, `<audience> <problem>`. Prefer videos that show
+the work, name their tools, and give specific numbers. View count is a weak signal. Skip videos that
+only repeat a launch announcement.
 
 ## Read
 
-Search results give a title and a short description, not what was said. This skill has no transcript
-tool yet. If you could not read a transcript, say so, and do not describe the video's content beyond
-its title, description, and chapters.
+Keep only claims that could change a decision. For each one, note the video, the timestamp, and
+whether the speaker showed it or only said it. A transcript cannot tell you what was on screen, so
+say "said" unless you saw it. Link to the moment with `&t=SECONDS`. Skip sponsor copy.
 
-When a transcript is available, keep only claims that could change a decision. For each one, note the
-video, the timestamp, and whether it was shown on screen or only said. Skip sponsor copy.
+The header names the caption type:
+
+- `human`: uploaded by the channel.
+- `auto`: speech recognition. Names, commands, and numbers are often wrong. Check them.
+- `auto-translated`: a machine translation or an AI dub. Do not quote it.
+
+## When a run fails
+
+- Exit 2: yt-dlp is not installed, or the input is not a YouTube video.
+- Exit 3: the video has no captions. Say so, and describe only its title, description, and chapters.
+- Any other error: YouTube changes often and old yt-dlp versions break. Ask the user to update it
+  (`brew upgrade yt-dlp`), then retry once. Do not pass it browser cookies to get past a block.
+
+If a video has no captions, or the answer is on screen, the Gemini API accepts public YouTube URLs.
+That needs the user's own API key, and the result is a model's reading of the video, not a
+transcript. Offer it. Do not set it up unasked.
+
+Do not use the official YouTube Data API for transcripts. Its `captions.download` method only works
+on videos the user can edit.
 
 ## Check
 

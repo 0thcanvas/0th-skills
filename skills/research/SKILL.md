@@ -10,7 +10,7 @@ Pick sources by question. Do not rely on one generic web search when a better so
 | Question | Start with | Confirm with |
 |---|---|---|
 | AI tools, agent workflows, trending news, what a person said | X (below) | Web search, the original announcement |
-| Tutorials, demos, long interviews | YouTube: read [references/video.md](references/video.md) | Docs, the repo being demoed |
+| Tutorials, demos, long interviews | YouTube (below) | Docs, the repo being demoed |
 | Product behavior, pricing, API shape | Official docs and changelog | A live check when cheap |
 | Open-source projects | The GitHub repo, issues, releases | Running it |
 | Algorithms, benchmarks | Papers and their code | Independent results |
@@ -37,6 +37,24 @@ When a run fails:
 - Auth error: ask the user to run `grok login`. Never handle their credentials.
 - `usage balance exhausted` or HTTP 402: the weekly quota is used up. Say so, then use web search.
 - `stop` other than `end_turn`: the run was cut off. Retry once with a narrower question.
+
+## Searching YouTube
+
+The script runs yt-dlp. It needs no API key and no login, and it has no weekly quota.
+
+```bash
+python3 <this-skill-folder>/scripts/youtube.py search "QUERY" [--limit 10] [--since week|month|year]
+python3 <this-skill-folder>/scripts/youtube.py transcript VIDEO_URL_OR_ID [--lang en]
+```
+
+- Search first, then read transcripts for the few videos that fit. Search results show titles, not
+  what was said.
+- Write the query in the language of the videos you want. Dates marked `~` are approximate.
+- `transcript` uses the spoken language by default. It prints chapters and a timestamp about every
+  30 seconds. Save it to a file when the video is longer than about an hour.
+
+Read [references/video.md](references/video.md) before you rely on what a video says, or when a run
+fails.
 
 ## Reporting
 

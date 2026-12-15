@@ -4,6 +4,6 @@
 
 The plugin can read and write files in the workspace when the host agent is allowed to do so. Any data sent to Claude, Codex, GitHub, or other tools is governed by the user's configuration and those providers' policies.
 
-X research sends your question to xAI through your own signed-in Grok Build CLI. Secret sync runs your own 1Password CLI and writes the result to a local file.
+X research sends your question to xAI through your own signed-in Grok Build CLI. YouTube research sends your search terms and video IDs to YouTube through your own yt-dlp. Secret sync runs your own 1Password CLI and writes the result to a local file.
 
 The secret-handling rules are in `skills/secrets/SKILL.md`: agents handle secret names and references, not resolved values.
