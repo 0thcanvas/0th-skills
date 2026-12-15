@@ -1,7 +1,7 @@
 {
   "name": "0th",
   "description": "Source-aware research across X, YouTube, docs, and GitHub, plus 1Password env sync and leak checks.",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "author": {
     "name": "0th Canvas"
   },
