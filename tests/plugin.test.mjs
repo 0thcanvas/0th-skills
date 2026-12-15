@@ -17,7 +17,8 @@ test("plugin manifests agree on the version and skills folder", () => {
 });
 
 test("every skill is named after its folder and its links resolve", () => {
-  for (const name of fs.readdirSync(path.join(ROOT, "skills"))) {
+  const entries = fs.readdirSync(path.join(ROOT, "skills"), { withFileTypes: true });
+  for (const { name } of entries.filter((entry) => entry.isDirectory())) {
     const text = read(`skills/${name}/SKILL.md`);
     assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: ".+"\\n---\\n`));
     for (const [, target] of text.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
