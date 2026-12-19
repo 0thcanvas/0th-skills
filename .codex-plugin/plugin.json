@@ -1,7 +1,7 @@
 {
   "name": "0th",
-  "version": "0.7.1",
-  "description": "Source-aware research across X, YouTube, docs, and GitHub, plus 1Password env sync and leak checks.",
+  "version": "0.9.0",
+  "description": "Source-aware research, signed-in browser workflows, 1Password env sync and leak checks.",
   "author": {
     "name": "0th Canvas",
     "url": "https://github.com/0thcanvas"
@@ -12,6 +12,7 @@
   "keywords": [
     "skills",
     "research",
+    "browser",
     "x-search",
     "youtube-search",
     "secrets",
@@ -21,8 +22,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "0th",
-    "shortDescription": "Research from the right source, and keep secrets out of Git",
-    "longDescription": "Research picks between X, YouTube, official docs, and GitHub. Secrets syncs 1Password references into local env files and checks commits for leaked credentials and local paths.",
+    "shortDescription": "Research, signed-in browser tasks and secret handling",
+    "longDescription": "Research picks between X, YouTube, official docs, and GitHub. Browser reuses the right account and conversation for tasks such as Gemini image uploads. Secrets syncs 1Password references into local env files and checks commits for leaked credentials and local paths.",
     "developerName": "0th Canvas",
     "category": "Coding",
     "capabilities": [
@@ -35,7 +36,8 @@
     "termsOfServiceURL": "https://github.com/0thcanvas/0th-skills/blob/main/docs/terms.md",
     "defaultPrompt": [
       "What are people on X saying about this?",
-      "Check this repo for leaked secrets."
+      "Check this repo for leaked secrets.",
+      "Prepare a draft in my existing Gemini conversation."
     ],
     "brandColor": "#1B1814",
     "screenshots": []

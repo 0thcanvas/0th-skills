@@ -1,10 +1,12 @@
 # 0th Skills
 
-Two skills for coding agents.
+Three skills for coding agents.
 
 - **research** picks the right source for a question: X, YouTube, official docs, GitHub, or papers.
   It searches X through your signed-in Grok Build CLI, and searches YouTube and reads transcripts
   through yt-dlp. Neither needs an API key.
+- **[browser](skills/browser/SKILL.md)** reuses the right signed-in conversation, checks image attachments
+  and distinguishes preparing a Gemini draft from sending it.
 - **secrets** syncs 1Password references into local env files and checks commits for leaked
   credentials and local paths.
 
@@ -27,6 +29,7 @@ Other agents can load the `skills/` folder. Keep the repo together, because the 
 |---|---|
 | X search | [Grok Build](https://github.com/xai-org/grok-build), signed in with `grok login`, and Python 3 |
 | YouTube search and transcripts | [yt-dlp](https://github.com/yt-dlp/yt-dlp), kept up to date, and Python 3 |
+| Signed-in browser work | A host browser integration or Computer Use with a verified profile. Browser Kit is optional. |
 | Env sync | 1Password CLI (`op`) and Node.js |
 | Leak check | Git and Node.js |
 
